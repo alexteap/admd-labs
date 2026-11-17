@@ -7,8 +7,24 @@ import 'models/book.dart';
 import 'models/magazine.dart';
 import 'models/library.dart';
 import 'screens/todo_screen.dart';
+import 'models/todo.dart';
 
 void main() {
+  const todo1 = Todo(
+    userId: 1,
+    id: 1,
+    title: 'delectus aut autem',
+    completed: false,
+  );
+  const todo2 = Todo(
+    userId: 1,
+    id: 1,
+    title: 'delectus aut autem',
+    completed: false,
+  );
+
+  print('Lab 4 Equatable Test: ${todo1 == todo2}');
+
   runApp(const MyApp());
 }
 
@@ -22,7 +38,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const MyHomePage(title: 'ADMD - Labs 1-3'),
+      home: const MyHomePage(title: 'ADMD - Labs 1-4'),
     );
   }
 }
@@ -51,7 +67,7 @@ class _MyHomePageState extends State<MyHomePage> {
               Tab(icon: Icon(Icons.person), text: 'Task I: Users'),
               Tab(icon: Icon(Icons.account_balance), text: 'Task II: Banks'),
               Tab(icon: Icon(Icons.library_books), text: 'Task III: Library'),
-              Tab(icon: Icon(Icons.checklist), text: 'Lab 3: Todo'),
+              Tab(icon: Icon(Icons.checklist), text: 'Lab 4: Todo API'),
             ],
           ),
         ),
