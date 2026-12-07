@@ -1,7 +1,48 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../models/todo.dart';
-import '../api/todo_api.dart';
+import '../todos/bloc/todo_bloc.dart';
+import '../todos/bloc/todo_event.dart';
+import '../todos/bloc/todo_state.dart';
+
+class TodoTile extends StatelessWidget {
+  final Todo todo;
+  final ValueChanged<bool?> onCheckboxChanged;
+  final VoidCallback onDelete;
+
+  const TodoTile({
+    super.key,
+    required this.todo,
+    required this.onCheckboxChanged,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: ListTile(
+        title: Text(
+          todo.title,
+          style: TextStyle(
+            decoration: todo.completed ? TextDecoration.lineThrough : null,
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Checkbox(value: todo.completed, onChanged: onCheckboxChanged),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              onPressed: onDelete,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class TodoScreen extends StatefulWidget {
   const TodoScreen({super.key});
@@ -11,84 +52,74 @@ class TodoScreen extends StatefulWidget {
 }
 
 class _TodoScreenState extends State<TodoScreen> {
-  List<Todo> _todos = [];
-  final List<String> _logs = [];
-  bool _isLoading = true;
+  final TextEditingController _input = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    _loadData();
+  void dispose() {
+    _input.dispose();
+    super.dispose();
   }
 
-  Future<void> _loadData() async {
-    setState(() {
-      _isLoading = true;
-      _logs.clear();
-    });
-
-    try {
-      final todos = await fetchTodosWithLogs((logMessage) {
-        setState(() {
-          _logs.add(logMessage);
-        });
-      });
-      setState(() {
-        _todos = todos;
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-    }
+  void _submitNewTodo() {
+    final text = _input.text.trim();
+    if (text.isEmpty) return;
+    context.read<TodoBloc>().add(AddTodo(text));
+    _input.clear();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Todo List')),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _logs.isNotEmpty && _todos.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: Card(
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    decoration: const InputDecoration(
+                      labelText: 'New todo item',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
                 ),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: _logs.length,
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _submitNewTodo,
+                  child: const Text('Add'),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: BlocBuilder<TodoBloc, TodoState>(
+              builder: (context, state) {
+                if (state.loading && state.todos.isEmpty) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                return ListView.builder(
+                  itemCount: state.todos.length,
                   itemBuilder: (context, index) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0,
-                        vertical: 10.0,
-                      ),
-                      child: Text(
-                        _logs[index],
-                        style: const TextStyle(fontSize: 16),
-                      ),
+                    final todo = state.todos[index];
+                    return TodoTile(
+                      todo: todo,
+                      onCheckboxChanged: (_) {
+                        context.read<TodoBloc>().add(ToggleTodo(todo.id));
+                      },
+                      onDelete: () {
+                        context.read<TodoBloc>().add(RemoveTodo(todo.id));
+                      },
                     );
                   },
-                ),
-              ),
-            )
-          : ListView.builder(
-              itemCount: _todos.length,
-              itemBuilder: (context, i) {
-                final todo = _todos[i];
-                return ListTile(
-                  title: Text(todo.title),
-                  trailing: Checkbox(
-                    value: todo.completed,
-                    onChanged: (val) {},
-                  ),
                 );
               },
             ),
+          ),
+        ],
+      ),
     );
   }
 }
